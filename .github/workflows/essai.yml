@@ -1,0 +1,22 @@
+name: Essai serveur
+on:
+  schedule: [{cron: "7,37 * * * *"}]
+  workflow_dispatch:
+permissions: {issues: write, actions: write, contents: read}
+concurrency: essai
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - id: essai
+        env: {OCI_CONF: "${{ secrets.OCI_CONF }}", CLE: "${{ secrets.OCI_CLE }}"}
+        run: |
+          umask 077; printf '%s\n' "$CLE" > "$RUNNER_TEMP/cle.pem"
+          OCI_CLE="$RUNNER_TEMP/cle.pem" python3 essai.py
+      - if: steps.essai.outputs.issue == 'reussi'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh issue create -R "$GITHUB_REPOSITORY" -t "Le serveur Oracle est créé" -b "Dis-le à Claude pour continuer." -a "$GITHUB_REPOSITORY_OWNER"
+          gh workflow disable essai.yml -R "$GITHUB_REPOSITORY"
