@@ -1,21 +1,35 @@
 name: Essai serveur
+# Une exécution essaie toutes les 5 min pendant ~5 h 40, puis relance la suivante elle-même
+# (le minuteur « schedule » de GitHub ne s'est jamais déclenché ; il reste en secours).
 on:
   schedule:
-    - cron: "7,37 * * * *"
+    - cron: "7 */6 * * *"
   workflow_dispatch:
+    inputs:
+      minutes: {default: "340"}
 permissions: {issues: write, actions: write, contents: read}
 concurrency: essai
 jobs:
   essai:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - id: essai
-        env: {OCI_CONF: "${{ secrets.OCI_CONF }}", CLE: "${{ secrets.OCI_CLE }}"}
+        env: {OCI_CONF: "${{ secrets.OCI_CONF }}", CLE: "${{ secrets.OCI_CLE }}", MINUTES: "${{ inputs.minutes || '340' }}"}
         run: |
           umask 077; printf '%s\n' "$CLE" > "$RUNNER_TEMP/cle.pem"
-          OCI_CLE="$RUNNER_TEMP/cle.pem" python3 essai.py
+          fin=$(( $(date +%s) + MINUTES * 60 ))
+          while :; do
+            OCI_CLE="$RUNNER_TEMP/cle.pem" python3 essai.py || exit 1
+            grep -q "issue=reussi" "$GITHUB_OUTPUT" && exit 0
+            [ $(( $(date +%s) + 300 )) -lt $fin ] || break
+            sleep 300
+          done
+          echo relancer=1 >> "$GITHUB_OUTPUT"
+      - if: steps.essai.outputs.relancer == '1'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh workflow run essai.yml -R "$GITHUB_REPOSITORY"
       - if: steps.essai.outputs.issue == 'reussi'
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |

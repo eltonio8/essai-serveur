@@ -33,5 +33,5 @@ if __name__ == "__main__":
     except OSError as e: k, s, b = "complet", "réseau", {"code": repr(e)}
     print(k, s, "" if k == "reussi" else (b.get("code"), b.get("message")))
     if os.environ.get("GITHUB_OUTPUT"):
-        open(os.environ["GITHUB_OUTPUT"], "a").write(f"issue={k}\n")
+        open(os.environ["GITHUB_OUTPUT"], "a").write(f"issue={k}\n") if k != "complet" else None
     sys.exit(k == "erreur")
