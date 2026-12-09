@@ -17,7 +17,7 @@ def essai():
     if any(i["lifecycleState"] not in ("TERMINATED", "TERMINATING") for i in lst): return "reussi", 200, {}
     s, b = call("iaas", "POST", "/20160918/instances", {
         "compartmentId": t, "availabilityDomain": "iwyw:EU-PARIS-1-AD-1", "displayName": "interface-ia",
-        "shape": "VM.Standard.A1.Flex", "shapeConfig": {"ocpus": 2, "memoryInGBs": 12},
+        "shape": "VM.Standard.A1.Flex", "shapeConfig": {"ocpus": 1, "memoryInGBs": 6},
         "sourceDetails": {"sourceType": "image", "imageId": C["image"]},
         "createVnicDetails": {"subnetId": C["subnet"], "assignPublicIp": True},
         "isPvEncryptionInTransitEnabled": True,
